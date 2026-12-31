@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0c">
+  <meta name="description" content="Подбор, продажа, монтаж и обслуживание кондиционеров от Владивостока до Артёма. Бесплатный замер. Монтаж под ключ от 12 000 ₽.">
+  <title>Кондиционер-ДВ · Продажа и установка кондиционеров</title>
+  <link rel="stylesheet" href="assets/stage.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/kdv-three.min.js"></script>
+  <script defer src="assets/stage.js"></script>
+  <script defer src="assets/camera.js"></script>
+  <script defer src="assets/room-map.js"></script>
+  <script defer src="unit.js"></script>
+  <script defer src="story.js"></script>
+  <script defer src="specifications.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="interactions.js"></script>
+</head>
+<body id="top">
+<main>
+  <div data-ps data-static-height="460">
+    <div class="ps-stage">
+      <section class="ps-scene" id="intro" data-hold="2.05">
+        <picture class="room" aria-hidden="true">
+          <source media="(max-aspect-ratio: 93/100)" srcset="assets/portrait.webp">
+          <img src="assets/room.webp" alt="">
+        </picture>
+        <div class="studio" aria-hidden="true"></div>
+        <div class="shadow" aria-hidden="true"></div>
+        <canvas id="unit" aria-hidden="true"></canvas>
+        <img class="fallback" hidden src="assets/unit.webp" alt="">
+        <header>
+          <a class="brand" href="#top" aria-label="Кондиционер-ДВ, в начало">
+            <svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
+              <path d="M3 13 96 1v17c0 24-9 37-29 49v24l-12 8V32l12-2v23q17-11 17-32v-6L3 25zM7 33l12-2v53L7 76zm24-4 12-2v71l-12-8z"/>
+            </svg>Кондиционер-ДВ
+          </a>
+          <button class="menu-toggle" aria-controls="navigation" aria-expanded="false">Меню</button>
+          <nav id="navigation" aria-label="Разделы">
+            <a href="#services">Услуги</a>
+            <a href="#models">Каталог</a>
+            <a href="#works">Работы</a>
+            <a href="#contacts">Контакты</a>
+          </nav>
+          <a class="call" href="tel:+79246814888">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+              <path d="M2 11v2M7 6v12M12 3v18M17 8v8M22 10v4"/>
+            </svg>
+            Позвонить
+          </a>
+        </header>
+        <div class="intro-text"><h1>Климат</h1></div>
+        <button class="switch-unit" type="button" aria-label="Кондиционер на экране" aria-pressed="true"></button>
+        <div class="controls">
+          <p>Продажа и установка кондиционеров<span>от Владивостока до Артёма</span></p>
+          <a href="#selection" class="button">
+            <svg class="fan" viewBox="-16 -16 32 32" aria-hidden="true" fill="currentColor">
+              <path id="blade" d="M-1-3C-8-6-6-14 1-14Q9-14 8-10Q8-8 5-7Q3-6 2-3Z"/>
+              <use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/>
+              <circle r="2"/>
+            </svg>
+            Подобрать модель
+          </a>
+        </div>
+        <div class="climate" inert>
+          <div class="air-light" aria-hidden="true"></div>
+          <div class="remote" role="group" aria-label="Подбор кондиционера" tabindex="-1">
+            <div class="sizing">
+              <div class="area-label">
+                <label for="space">Площадь помещения</label>
+                <output for="space" id="metres">22 м²</output>
+              </div>
+              <input type="range" min="10" max="100" value="22" id="space" form="filters">
+              <div class="limits"><span>10 м²</span><output for="space" id="capacity"></output><span>100 м²</span></div>
+            </div>
+            <fieldset>
+              <legend>Нужен обогрев зимой?</legend>
+              <label><input type="radio" name="room-winter" value="yes"><span>Да</span></label>
+              <label><input type="radio" name="room-winter" value="no"><span>Нет</span></label>
+            </fieldset>
+            <div class="room-actions">
+              <a class="button" href="#models" id="see-models" aria-live="polite">Показать модели</a>
+              <div id="plan-note" hidden>
+                <p>Для равномерного охлаждения могут понадобиться <strong>два кондиционера</strong>.</p>
+                <p>Пришлите план в мессенджер — подскажем, где их установить.</p>
+              </div>
+              <a class="all" href="#models">Весь каталог</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="selection" aria-hidden="true"></div>
+  </div>
+  <div class="static-room"><img src="assets/unit.webp" alt=""></div>
+  <section id="services" class="content" tabindex="-1">
+    <div class="service-stage">
+      <img class="equipment" src="assets/service.webp" alt="" width="1860" height="846">
+      <div class="service-copy">
+        <h2>Услуги</h2>
+        <div class="service-controls" role="group" aria-label="Выберите услугу">
+          <button aria-pressed="true">Монтаж</button>
+          <button aria-pressed="false">Закладка трассы</button>
+          <button aria-pressed="false">Сервис</button>
+          <button aria-pressed="false">Мойка</button>
+          <button aria-pressed="false">Заправка</button>
+          <button aria-pressed="false">Демонтаж</button>
+        </div>
+        <div id="offer" aria-live="polite">
+          <h3>Монтаж под ключ</h3>
+          <strong>от 12 000 ₽</strong>
+          <p>Подберём место для блоков, установим кондиционер и проверим его работу. Всё необходимое для стандартного монтажа входит в стоимость.</p>
+          <button class="button" data-request="Монтаж под ключ">Обсудить монтаж</button>
+        </div>
+      </div>
+    </div>
+    <div class="measure">
+      <div><h3>Бесплатный замер</h3><p>Выезжаем во все населённые пункты от Владивостока до Артёма.</p></div>
+      <button class="action" data-request="Бесплатный замер">Записаться на замер</button>
+    </div>
+  </section>
+  <section id="catalog" class="content" tabindex="-1">
+    <form id="filters">
+      <div id="models" tabindex="-1">
+        <div class="heading">
+          <h2>Каталог</h2>
+          <a class="phone" href="tel:+79246814888">+7 924 681-48-88</a>
+        </div>
+        <p class="catalog-note">Модели, цены и изображения приведены для примера. Площадь указана ориентировочно.</p>
+        <div class="filters">
+          <label>Площадь
+            <select name="area"><option value="">Любая</option><option value="20">До 20 м²</option><option value="25">21–25 м²</option><option value="35">26–35 м²</option></select>
+          </label>
+      <label>Цена
+        <select name="budget"><option value="">Любая</option><option value="30000">До 30 000 ₽</option><option value="40000">До 40 000 ₽</option><option value="50000">До 50 000 ₽</option><option value="60000">До 60 000 ₽</option></select>
+      </label>
+      <label>Бренд
+        <select name="brand"><option value="">Все бренды</option></select>
+      </label>
+      <label>Тип
+        <select name="type"><option value="">Любой</option><option>Инверторный</option><option>Обычный</option></select>
+      </label>
+          <label>Обогрев зимой
+            <select id="heat" name="winter" aria-label="Нужен обогрев зимой?"><option value="" selected disabled>Выберите</option><option value="yes">Да</option><option value="no">Нет</option></select>
+          </label>
+        </div>
+        <p id="heating-note" hidden>Отапливать комнату кондиционером может быть дешевле, чем электроконвектором. Экономия зависит от модели и погоды.</p>
+      </div>
+    </form>
+    <div class="results">
+      <p role="status" id="count"></p>
+      <button type="reset" form="filters" class="clear">Сбросить</button>
+      <label>Сортировка
+        <select id="sort"><option value="default">По умолчанию</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
+      </label>
+    </div>
+    <div id="products"></div>
+    <template id="card">
+      <article class="product">
+        <div class="showcase"><img width="900" height="370" alt="" loading="lazy"></div>
+        <h3></h3>
+        <p class="spec"></p>
+        <div class="details-row">
+          <p class="winter"></p>
+          <button type="button" class="specs-toggle" aria-haspopup="dialog" aria-controls="specifications">Характеристики</button>
+        </div>
+        <div class="buy"><strong></strong><button class="action">Уточнить цену</button></div>
+      </article>
+    </template>
+    <div id="empty" hidden>
+      <p>По этим параметрам ничего не нашли.</p>
+      <button type="reset" form="filters" class="outline">Сбросить фильтры</button>
+      <button class="outline" data-request="Помощь с подбором кондиционера">Помочь с выбором</button>
+    </div>
+    <button class="button" id="more" hidden>Показать ещё</button>
+  </section>
+  <section class="content" id="works" tabindex="-1">
+    <div class="heading">
+      <h2>Наши работы</h2>
+    </div>
+    <div class="gallery">
+      <button class="work-photo" type="button" aria-haspopup="dialog" aria-controls="lightbox" aria-label="Открыть фото «Высотный монтаж»">
+        <img src="assets/work-6.webp" loading="lazy" width="560" height="672" alt="Монтажник на высоте у остеклённого фасада, на фоне города">
+      </button>
+      <p class="work-caption" aria-live="polite">Высотный монтаж</p>
+      <div class="work-previews" role="group" aria-label="Выбор фотографии"></div>
+    </div>
+  </section>
+  <footer id="contacts" class="content" tabindex="-1">
+    <img src="assets/bay.webp" width="1983" height="793" alt="" loading="lazy">
+    <h2>На связи</h2>
+    <p>Поможем выбрать модель и рассчитаем стоимость установки.</p>
+    <a class="phone" href="tel:+79246814888">+7 924 681-48-88</a>
+    <div class="links">
+      <a class="outline dial" href="tel:+79246814888">Позвонить</a>
+      <a class="outline" href="https://max.ru/u/f9LHodD0cOIbKS2uYrGrVgIklAMKfy8DA4ICp_58DGYQPUj6Ssb8jh1w-kU">MAX</a>
+      <a class="outline" href="https://wa.me/79246814888">WhatsApp</a>
+      <a class="outline" href="https://t.me/osipov888">Telegram</a>
+    </div>
+    <div class="address"><span>ул. Майора Филипова, 11</span><a href="#top">В начало</a></div>
+  </footer>
+</main>
+<dialog id="specifications" aria-labelledby="spec-title">
+  <button class="close" aria-label="Закрыть">×</button>
+  <h3 id="spec-title"></h3>
+  <p class="reference"></p>
+  <dl></dl>
+  <a class="source" target="_blank" rel="noopener noreferrer">Источник характеристик</a>
+</dialog>
+<dialog id="contact" aria-labelledby="subject">
+  <button class="close" aria-label="Закрыть">×</button>
+  <h3 id="subject"></h3>
+  <p>Позвоните или напишите нам. Уточним детали и сделаем предварительный расчёт.</p>
+  <a class="phone" href="tel:+79246814888">+7 924 681-48-88</a>
+  <textarea aria-label="Текст обращения" readonly rows="4"></textarea>
+  <button class="copy">Скопировать текст</button>
+  <span role="status"></span>
+  <div class="links"></div>
+</dialog>
+<dialog id="lightbox" aria-label="Фотографии работ">
+  <button class="close" aria-label="Закрыть">×</button>
+  <img width="560" height="672" alt="">
+  <div><button id="prev">Назад</button><span aria-live="polite"></span><button id="next">Далее</button></div>
+</dialog>
+</body>
+</html>
