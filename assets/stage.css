@@ -1,6 +1,6 @@
 /* Structural CSS. Set type, layout, subjects, light and colour in the site's own CSS. */
 [data-ps] {position:relative; padding:0; border:0; --ps-screen:100vh}
-@supports (height:100dvh) { [data-ps] {--ps-screen:100dvh} }
+@supports (height:100svh) { [data-ps] {--ps-screen:100svh} }
 [data-ps] .ps-stage, [data-ps] .ps-scene {position:relative; isolation:isolate; box-sizing:border-box}
 [data-ps] .ps-scene {
   min-height:var(--ps-screen); display:grid; align-content:center;

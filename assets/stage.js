@@ -39,7 +39,8 @@
     const controller = new AbortController();
     const listen = (el, type, fn, passive = true) =>
       el.addEventListener(type, fn, {passive, signal:controller.signal});
-    const fx = ['edge','pier','left','right','veil'].map(name => {
+    const effects = shots.length > 1 ? ['edge','pier','left','right','veil'] : [];
+    const fx = effects.map(name => {
       const el = document.createElement('div');
       el.className = 'ps-fx ps-' + name;
       el.setAttribute('aria-hidden','true');
@@ -70,6 +71,7 @@
       start:s.start/total, end:s.end/total, cut:s.cut}));
     const lag = testing ? 0 : Math.max(0, opts.lag ?? 48);
     let w, h, length, small, still, frame = 0, last = 0, prev = -1, p = 0, goal = 0;
+    let rootTop = 0;
     let mx = 0, my = 0, x = 0, y = 0;
     let active = [];
     const poseAt = s => {
@@ -78,7 +80,7 @@
     };
     function content(s, phase, pose, turn, opacity, current, blend = 0, role = "hold") {
       const {el, hero} = s;
-      el.inert = !current;
+      if (el.inert===current) el.inert = !current;
       for (const box of s.copy) {
         box.style.opacity = opacity;
         box.inert = opacity < .1;
@@ -186,7 +188,7 @@
       const turn = (b ? mix(.04,.96,k) : .08*(phase-.5)) + i;
       content(a, phase, pose || startPose, pose ? turn : i+.08*(phase-.5), 1-ease(u/.37), chosen === a, u, b ? 'out' : 'hold');
       if (b) content(b, 0, pose || endPose, pose ? turn : i+.96, ease((u-.63)/.37), chosen === b, u, 'in');
-      for (const s of shown) s.el.setAttribute('data-live','');
+      for (const s of shown) if (!s.el.hasAttribute('data-live')) s.el.setAttribute('data-live','');
       select(chosen);
     }
     function select(chosen) {
@@ -224,9 +226,11 @@
     }
     function wake() { if (!still && !frame) frame = requestAnimationFrame(tick); }
     function scroll() {
-      if (still) return followDocument();
-      if (w !== stage.clientWidth) return;
-      const value = clamp(-root.getBoundingClientRect().top/length);
+      if (still) {
+        if (shots.length > 1) followDocument();
+        return;
+      }
+      const value = clamp((scrollY-rootTop)/length);
       if (value === goal) return;
       goal = value;
       if (goal === 0 || goal === 1 || Math.abs(goal-p) > .25) p = goal;
@@ -253,16 +257,17 @@
       h = still ? shots[0].clientHeight : stage.clientHeight;
       small = w <= (opts.breakpoint ?? 700) || w/h < .93;
       length = Math.max(1,root.offsetHeight-stage.offsetHeight);
+      rootTop = scrollY+root.getBoundingClientRect().top;
       // Resizing the track changes its physical length. Keep the current shot
       // across rotation, but leave ordinary address-bar changes to the browser.
       if (!still && preserve && oldWidth !== w && oldHeight !== h) {
-        world.scrollTo({top:scrollY+root.getBoundingClientRect().top+goal*length,behavior:'instant'});
+        world.scrollTo({top:rootTop+goal*length,behavior:'instant'});
       } else if (still && preserve && prev >= 0) {
         go(prev,'instant');
       } else if (restore >= 0) {
         go(restore,'instant');
       }
-      p = goal = still ? 0 : clamp(-root.getBoundingClientRect().top/length);
+      p = goal = still ? 0 : clamp((scrollY-rootTop)/length);
       x = mx = y = my = 0;
       prev = -1;
       active = [];
@@ -283,7 +288,7 @@
     }
     function seek(value, behavior) {
       if (still || !Number.isFinite(value)) return false;
-      const top = scrollY + root.getBoundingClientRect().top + clamp(value)*length;
+      const top = rootTop + clamp(value)*length;
       world.scrollTo({top,behavior:testing ? 'instant' : behavior || 'smooth'});
       return true;
     }
@@ -308,8 +313,10 @@
     listen(world,'resize',layout);
     listen(world,'pageshow',layout);
     listen(reduced,'change',layout);
-    listen(stage,'pointermove',pointer);
-    listen(stage,'pointerleave',reset);
+    if (opts.pointer !== false) {
+      listen(stage,'pointermove',pointer);
+      listen(stage,'pointerleave',reset);
+    }
     listen(root,'click',e => {
       const trigger = e.target.closest('[data-ps-to]');
       if (trigger && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey &&

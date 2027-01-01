@@ -1,23 +1,24 @@
-// Демонстрационная матрица. Перед публикацией заменить данными поставщика.
-const brands = ['Energolux','Roland','Kalashnikov','Lessar','Tosot','Quattroclima','LG'];
-const types = ['Обычный','Инверторный'];
-const sizes = ['07','09','12'];
-const demoProducts = [];
-for (let group=0;group<6;group++) {
-  for (const [brandIndex,brand] of brands.entries()) {
-    const sizeIndex = (brandIndex+group)%3;
-    const typeIndex = (brandIndex+group)%2;
-    const size = sizes[sizeIndex];
-    const type = types[typeIndex];
-    demoProducts.push({
-        brand, type, size,
-        winter:typeIndex===1,
-        area:[20,25,35][sizeIndex],
-        price:23900+[0,1500,2700,3900,4100,3500,8200][brandIndex]+sizeIndex*6800+typeIndex*7800,
-        image:1+(brandIndex+group)%6
-    });
-  }
-}
+const brands = [...new Set(catalogRows.map(item => item.brand))];
+const catalogItems = catalogRows.map((item,index) => {
+  const inverter = item.compressor === 'Инверторный';
+  // В таблице обогрев указан после косой черты, вслед за охлаждением.
+  const heatingRange = item.temperatures?.split('/')[1]?.trim();
+  const minimum = heatingRange?.match(/^(?:от\s+)?([−+-]?\d+(?:[.,]\d+)?)/);
+  return {
+    ...item,
+    type: inverter ? 'Инверторный' : 'On/Off',
+    minHeating: minimum ? Number(minimum[1].replace('−','-').replace(',','.')) : (inverter ? -15 : -5),
+    estimatedHeating: !minimum,
+    image: 1 + index % 6
+  };
+});
+
+// Верхняя граница площади комнаты → номинал из каталога и класс мощности.
+const roomBands = [
+  {limit:20, nominal:20, size:'07'},
+  {limit:40, nominal:25, size:'09'},
+  {limit:50, nominal:35, size:'12'}
+];
 
 const filters = document.querySelector('#filters');
 const sort = document.querySelector('#sort');
@@ -28,53 +29,61 @@ const empty = document.querySelector('#empty');
 const card = document.querySelector('#card');
 const specDialog = document.querySelector('#specifications');
 const amount = new Intl.NumberFormat('ru-RU');
+const heatingText = item => 'Обогрев до '+String(item.minHeating).replace('-','−')+' °C';
 for (const brand of brands) filters.elements.brand.add(new Option(brand,brand));
 
 function showSpecifications(item) {
-  const spec = specifications[item.brand][item.type][item.size];
-  specDialog.querySelector('h3').textContent = item.brand+' '+item.size;
-  specDialog.querySelector('.reference').textContent = 'Пример модели · '+spec.model;
+  specDialog.querySelector('h3').textContent = item.brand;
+  specDialog.querySelector('.reference').textContent = item.model;
   const list = specDialog.querySelector('dl');
   list.replaceChildren();
+  const kw = value => value == null ? null : amount.format(value)+' кВт';
   const rows = [
+    ['Номинальная площадь', item.area+' м²'],
     ['Компрессор', item.type],
-    ['Мощность охлаждения', amount.format(spec.cooling)+' кВт'],
-    ['Мощность обогрева', amount.format(spec.heating)+' кВт'],
-    ['Потребление при охлаждении', amount.format(spec.input)+' Вт'],
-    ['Шум внутреннего блока', 'от '+amount.format(spec.noise)+' дБ']
+    ['Мощность охлаждения', kw(item.cooling)],
+    ['Мощность обогрева', kw(item.heating)],
+    ['Потребление при охлаждении', kw(item.coolingInput)],
+    ['Потребление при обогреве', kw(item.heatingInput)],
+    ['Хладагент', item.refrigerant],
+    ['Энергоэффективность', item.efficiency],
+    ['Шум внутри / снаружи, дБ', item.noise],
+    ['Температура на улице при охлаждении / обогреве, °C', item.temperatures],
+    ['Гарантия', item.warranty],
+    ['Wi-Fi', item.wifi],
+    ['Ориентир для подбора', item.estimatedHeating ? heatingText(item)+' (уточните для модели)' : null, true],
+    ['Что уточнить', item.note, true],
+    ['Функции и режимы', item.features, true],
+    ['Дополнительные характеристики', item.details, true]
   ];
-  if (spec.minHeat != null) {
-    const sign = spec.minHeat < 0 ? '−' : '+';
-    rows.push(['Обогрев при температуре на улице', 'от '+sign+Math.abs(spec.minHeat)+' °C']);
-  }
-  for (const [label,value] of rows) {
+  for (const [label,value,wide] of rows) {
+    if (value == null && wide) continue;
     const term = document.createElement('dt');
     const description = document.createElement('dd');
+    if (wide) term.className = description.className = 'wide';
     term.textContent = label;
-    description.textContent = value;
+    description.textContent = value ?? 'Нет подтверждённых данных';
     list.append(term,description);
   }
-  specDialog.querySelector('.source').href = referenceSources[spec.source || item.brand];
   specDialog.showModal();
   specDialog.scrollTop = 0;
 }
 
 function findProducts({area,budget,brand,type,winter}) {
-  return demoProducts.filter(item=>
-    (!area || item.area===Number(area)) &&
+  const band = roomBands.find(b => b.limit === Number(area));
+  return catalogItems.filter(item=>
+    (!area || item.area===band?.nominal) &&
     (!budget || item.price<=Number(budget)) &&
     (!brand || item.brand===brand) &&
     (!type || item.type===type) &&
-    (winter!=='yes' || item.winter)
+    (!winter || item.minHeating<=Number(winter))
   );
 }
 let matches;
 function filterProducts() {
   matches = findProducts(Object.fromEntries(new FormData(filters)));
-  if (sort.value!=='default') {
-    const direction = sort.value==='low' ? 1 : -1;
-    matches.sort((a,b)=>direction*(a.price-b.price));
-  }
+  const direction = sort.value==='high' ? -1 : 1;
+  matches.sort((a,b)=>direction*(a.price-b.price));
   products.replaceChildren();
   empty.hidden = matches.length!==0;
   appendProducts();
@@ -85,19 +94,20 @@ function appendProducts() {
   const start = products.childElementCount;
   for (const item of matches.slice(start,start+6)) {
     const entry = card.content.firstElementChild.cloneNode(true);
-    entry.toggleAttribute("data-warm",item.winter);
-    const name = item.brand+' '+item.size;
+    entry.toggleAttribute('data-warm',item.minHeating<=-15);
+    const name = item.brand+' '+item.model;
     entry.querySelector('img').src = 'assets/series-'+item.image+'.webp';
-    entry.querySelector('h3').textContent = name;
-    entry.querySelector('.spec').textContent = item.type+' · до '+item.area+' м²';
-    entry.querySelector('.winter').textContent = item.winter ? 'Зимний обогрев' : 'Для охлаждения';
+    entry.querySelector('h3').textContent = item.brand;
+    entry.querySelector('.model').textContent = item.model;
+    entry.querySelector('.spec').textContent = item.type+' · '+item.area+' м²';
+    entry.querySelector('.winter').textContent = heatingText(item)+(item.estimatedHeating ? ' (ориентир)' : '');
     const details = entry.querySelector('.specs-toggle');
-    details.setAttribute('aria-label','Характеристики — '+name+', '+item.type.toLowerCase());
+    details.setAttribute('aria-label','Характеристики — '+name+', '+item.type);
     details.onclick = ()=>showSpecifications(item);
     entry.querySelector('strong').textContent = amount.format(item.price)+' ₽';
     const button = entry.querySelector('.buy .action');
-    button.dataset.request = name+', '+item.type.toLowerCase()+(item.winter ? ', с обогревом зимой' : '');
-    button.setAttribute('aria-label','Уточнить цену и наличие — '+button.dataset.request);
+    button.dataset.request = name+', '+item.type;
+    button.setAttribute('aria-label',button.textContent+' — '+button.dataset.request);
     products.append(entry);
   }
   more.hidden = products.childElementCount>=matches.length;
@@ -108,7 +118,7 @@ function appendProducts() {
 filters.onsubmit = event=>event.preventDefault();
 sort.addEventListener('change',filterProducts);
 filters.addEventListener('reset',()=>{
-  sort.value='default';
+  sort.value='low';
   requestAnimationFrame(filterProducts);
 });
 more.addEventListener('click',appendProducts);
@@ -149,13 +159,14 @@ serviceButtons.forEach((button,index)=>{
 const space = document.querySelector('#space');
 const heat = document.querySelector('#heat');
 const heatingChoices = climate.querySelectorAll('[name=room-winter]');
+const pickerPanel = climate.querySelector('.remote');
 const area = filters.elements.area;
-const areaBands = [20,25,35];
-const areaClass = () => areaBands.find(limit => space.valueAsNumber <= limit);
+const areaClass = () => roomBands.find(b => space.valueAsNumber <= b.limit);
 const target = document.querySelector('#see-models');
 const planNote = document.querySelector('#plan-note');
 const capacity = document.querySelector('#capacity');
 
+const plural = new Intl.PluralRules('ru');
 function refreshRoom() {
   const proportion = (space.valueAsNumber-space.min)/(space.max-space.min);
   const metres = space.value+' м²';
@@ -163,33 +174,34 @@ function refreshRoom() {
   space.setAttribute('aria-valuetext',metres);
   space.style.setProperty('--fill',proportion*100+'%');
   climate.style.setProperty('--spread',(.78+proportion*.52).toFixed(2));
-  climate.dataset.mode = heat.value;
+  climate.dataset.mode = heat.value ? 'yes' : '';
   for (const choice of heatingChoices) choice.checked = choice.value===heat.value;
-  document.querySelector('#heating-note').hidden = heat.value!=='yes';
+  document.querySelector('#heating-note').hidden = !heat.value;
   const band = areaClass();
   const large = !band;
   if (target.hidden !== large) {
-    const previousTop = pickerPanel.getBoundingClientRect().top;
+    const animate = !nativeStory && !reduceMotion.matches;
+    const previousTop = animate ? pickerPanel.getBoundingClientRect().top : 0;
     target.hidden = large;
     planNote.hidden = !large;
     if (large) space.setAttribute('aria-describedby','plan-note');
     else space.removeAttribute('aria-describedby');
-    if (!reduceMotion.matches) {
+    if (animate) {
       const shift = previousTop - pickerPanel.getBoundingClientRect().top;
       pickerPanel.animate([{translate:'0 '+shift+'px'}, {translate:'0 0'}],
         {duration:260, easing:'cubic-bezier(.23,1,.32,1)'});
     }
   }
-  capacity.textContent = large ? '' : 'Класс мощности '+sizes[areaBands.indexOf(band)];
+  capacity.textContent = large ? '' : 'Класс мощности '+band.size;
   if (large) return;
   const criteria = Object.fromEntries(new FormData(filters));
-  const total = findProducts({...criteria,area:band}).length;
-  const noun = total===1 ? 'модель' : total>=2 && total<=4 ? 'модели' : 'моделей';
+  const total = findProducts({...criteria,area:band.limit}).length;
+  const noun = {one:'модель',few:'модели',many:'моделей'}[plural.select(total)];
   target.textContent = total ? 'Показать '+total+' '+noun : 'Изменить фильтры';
 }
 function applyRoom() {
-  const nextArea=String(areaClass() ?? '');
-  const nextHeat=climate.querySelector('input:checked')?.value || '';
+  const nextArea=String(areaClass()?.limit ?? '');
+  const nextHeat=climate.querySelector('[name=room-winter]:checked')?.value || '';
   const changed=area.value!==nextArea || heat.value!==nextHeat;
   area.value=nextArea;
   heat.value=nextHeat;
@@ -225,7 +237,7 @@ document.addEventListener('click',event=>{
   const product = trigger.closest('.product');
   document.querySelector('#subject').textContent = subject;
   note.value = product
-    ? 'Здравствуйте! Подскажите цену и наличие кондиционера '+subject+'. Сколько будет стоить установка?'
+    ? 'Здравствуйте! Рассчитайте, пожалуйста, полную стоимость кондиционера '+subject+' с монтажом. Что входит в стоимость установки?'
     : 'Здравствуйте! Интересует услуга «'+subject+'». Подскажите условия и ближайшую дату.';
   whatsapp.href = chatAddress+'?text='+encodeURIComponent(note.value);
   statusLine.textContent = 'Для MAX и Telegram скопируйте текст в чат.';
@@ -254,29 +266,49 @@ const photos = [
 ];
 const photoButton = document.querySelector('.work-photo');
 const featuredPhoto = photoButton.querySelector('img');
+const desktopPhoto = photoButton.querySelector('source');
 const photoCaption = document.querySelector('.work-caption');
 const previews = document.querySelector('.work-previews');
 const viewer = document.querySelector('#lightbox');
 const fullPhoto = viewer.querySelector('img');
 let photoIndex = 0;
 let viewerIndex = 0;
-let photoTransition;
+const loadedPhotos = new Map();
+
+function loadFullPhoto(id) {
+  if (!loadedPhotos.has(id)) {
+    const image = new Image(560,672);
+    image.src = 'assets/work-'+id+'.webp';
+    const decoded = image.decode().then(()=>image.src).catch(error=>{
+      loadedPhotos.delete(id);
+      throw error;
+    });
+    loadedPhotos.set(id,decoded);
+  }
+  return loadedPhotos.get(id);
+}
 
 function selectPhoto(index) {
   if (index===photoIndex) return;
   photoIndex = index;
   const [id,caption,alt] = photos[index];
-  const src = 'assets/work-'+id+'.webp';
-  featuredPhoto.src = src;
+  desktopPhoto.removeAttribute('srcset');
+  featuredPhoto.src = 'assets/work-'+id+'-thumb.webp';
+  const image = new Image();
+  const desktop = matchMedia(desktopPhoto.media).matches;
+  const desktopSrc = 'assets/work-'+id+'.webp';
+  const mobileSrc = 'assets/work-'+id+'-view.webp';
+  image.src = desktop ? desktopSrc : mobileSrc;
+  image.decode().then(()=>{
+    if (photoIndex!==index) return;
+    desktopPhoto.srcset = desktopSrc;
+    featuredPhoto.src = mobileSrc;
+  }).catch(()=>{});
   featuredPhoto.alt = alt;
   photoCaption.textContent = caption;
   photoButton.setAttribute('aria-label','Открыть фото «'+caption+'»');
   for (const [i,preview] of Array.from(previews.children).entries()) {
     preview.setAttribute('aria-pressed',String(i===index));
-  }
-  photoTransition?.cancel();
-  if (!reduceMotion.matches) {
-    photoTransition = featuredPhoto.animate([{opacity:.35},{opacity:1}],{duration:240,easing:'ease-out'});
   }
 }
 
@@ -285,10 +317,11 @@ for (const [index,[id,caption]] of photos.entries()) {
   choose.type = 'button';
   choose.setAttribute('aria-label',caption);
   choose.setAttribute('aria-pressed',String(index===photoIndex));
-  const preview = new Image(560,672);
+  const preview = new Image(256,307);
   preview.alt = '';
   preview.loading = 'lazy';
-  preview.src = 'assets/work-'+id+'.webp';
+  preview.decoding = 'async';
+  preview.src = 'assets/work-'+id+'-thumb.webp';
   choose.append(preview);
   choose.onclick = ()=>selectPhoto(index);
   previews.append(choose);
@@ -297,7 +330,15 @@ for (const [index,[id,caption]] of photos.entries()) {
 function showPhoto(index) {
   viewerIndex = (index+photos.length)%photos.length;
   const [id,,alt] = photos[viewerIndex];
-  fullPhoto.src = 'assets/work-'+id+'.webp';
+  fullPhoto.src = 'assets/work-'+id+'-view.webp';
+  loadFullPhoto(id).then(src=>{
+    if (!viewer.open || photos[viewerIndex][0]!==id) return;
+    fullPhoto.src = src;
+    for (const step of [-1,1]) {
+      const neighbor = (viewerIndex+step+photos.length)%photos.length;
+      loadFullPhoto(photos[neighbor][0]).catch(()=>{});
+    }
+  }).catch(()=>{});
   fullPhoto.alt = alt;
   viewer.querySelector('span').textContent = (viewerIndex+1)+' / '+photos.length;
 }

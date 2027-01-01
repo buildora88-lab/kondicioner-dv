@@ -191,28 +191,40 @@
     stop();
     setMenu(false);
     const from=scrollY;
-    const locationOfTarget=()=>Math.min(document.documentElement.scrollHeight-innerHeight, scrollY+dest.getBoundingClientRect().top);
-    const distance=locationOfTarget()-from;
-    const toPicker=dest.id==='selection' && !story.still && !reduceMotion.matches && distance>0;
-    const duration=toPicker ? beginSelection() :
-      reduceMotion.matches ? 0 : Math.min(1420,380+Math.abs(distance)/innerHeight*230);
+    const top=dest.getBoundingClientRect().top;
+    const panel=dest.id==='selection' && story.still ? climate.querySelector('.remote').getBoundingClientRect() : null;
+    const mobileFlight=panel && nativeStory && getComputedStyle(storyRoot).getPropertyValue('--camera-run');
+    // Measure the destination without the panel's scroll-linked translation.
+    const shift=mobileFlight ? climate.getBoundingClientRect().top-top : 0;
+    const offset=panel ? Math.min(panel.top-shift-12,Math.max(top,panel.bottom-shift-innerHeight+12)) : top;
+    const end=Math.min(document.documentElement.scrollHeight-innerHeight, from+offset);
+    const distance=end-from;
+    const toPicker=dest.id==='selection' && (!story.still || mobileFlight) && !reduceMotion.matches && distance>0;
+    function arrive() {
+      if (location.hash!==link.hash) history.pushState(null,'',link.hash);
+      let focusTarget=dest;
+      if(dest===document.body) focusTarget=document.querySelector('.brand');
+      if(dest.id==='selection') focusTarget=climate.querySelector('.remote');
+      focusTarget.focus({preventScroll:true});
+    }
+    if(!toPicker){
+      window.scrollTo({top:end,behavior:reduceMotion.matches?'instant':'smooth'});
+      arrive();
+      return;
+    }
+    const duration=mobileFlight ? Math.max(520,2100*Math.min(1,distance/(1.8*innerHeight))) : beginSelection();
     const start=performance.now();
 
     function animate(now){
-      const progress=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+      const progress=Math.min(1,Math.max(0,(now-start)/duration));
       // Let the button respond before the camera starts moving.
-      const fraction=between(progress,toPicker ? .10 : 0,1);
-      const end=toPicker || progress===1 ? locationOfTarget() : from+distance;
+      const fraction=between(progress,.10,1);
       window.scrollTo({top:mix(from,end,fraction),behavior:'instant'});
       if(progress<1) flight=requestAnimationFrame(animate);
       else {
         flight=0;
         finishSelection();
-        if (location.hash!==link.hash) history.pushState(null,'',link.hash);
-        let focusTarget=dest;
-        if(dest===document.body) focusTarget=document.querySelector('.brand');
-        if(dest.id==='selection') focusTarget=climate.querySelector('.remote');
-        focusTarget.focus({preventScroll:true});
+        arrive();
       }
     }
     animate(start);
@@ -222,6 +234,7 @@
 // Only visible controls participate. The closest control attracts within 34px.
 (() => {
   const fine=matchMedia('(any-hover:hover) and (any-pointer:fine)');
+  if (!fine.matches) return;
   const selector='nav a,.menu-toggle,.call,.button,.action,.outline,.copy,.service-controls button,.pick,.clear,.all,.specs-toggle,fieldset label,#lightbox div button,.close';
   const visible=new Set();
   const observe=new IntersectionObserver(entries=>{
@@ -281,6 +294,11 @@
     x=event.clientX;y=event.clientY;
     if (!task) task=requestAnimationFrame(update);
   },{passive:true});
-  for(const event of ['scroll','blur','pointercancel']) window.addEventListener(event,reset,{passive:true});
-  document.documentElement.addEventListener('pointerleave',reset);
+  function stop(){
+    cancelAnimationFrame(task);
+    task=0;
+    reset();
+  }
+  for(const event of ['scroll','blur','pointercancel']) window.addEventListener(event,stop,{passive:true});
+  document.documentElement.addEventListener('pointerleave',stop);
 })();

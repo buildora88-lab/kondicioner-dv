@@ -103,9 +103,11 @@ function createUnit(canvas,onLoad) {
   function panel(size, center, radius, material, bow = 0) {
     const half = new T.Vector3(...size).multiplyScalar(.5);
     const inner = half.clone().addScalar(-radius);
-    const geometry = new T.BoxGeometry(...size, 20, 24, 16);
+    const segments = bow ? [16,20,12] : [6,8,6];
+    const geometry = new T.BoxGeometry(...size,...segments);
     const {position,normal} = geometry.attributes;
     const point = new T.Vector3(), core = new T.Vector3();
+    const lower = inner.clone().negate(), direction = new T.Vector3();
     for (let i=0;i<position.count;i++) {
       point.fromBufferAttribute(position,i);
       for (const axis of ['x','y','z']) {
@@ -113,8 +115,8 @@ function createUnit(canvas,onLoad) {
         const edge = Math.max(0,(Math.abs(u)-.5)*2);
         point[axis] = Math.sign(u)*(Math.min(1,Math.abs(u)*2)*inner[axis]+edge*radius);
       }
-      core.copy(point).clamp(inner.clone().negate(),inner);
-      const direction = point.clone().sub(core).normalize();
+      core.copy(point).clamp(lower,inner);
+      direction.copy(point).sub(core).normalize();
       point.copy(core).addScaledVector(direction,radius);
       const slope = 2*point.y*bow;
       position.setXYZ(i,point.x,point.y,point.z-bow*point.y*point.y);
@@ -177,18 +179,16 @@ function createUnit(canvas,onLoad) {
     if (key === lastFrame) return;
     lastFrame = key;
     const portrait = w/h <= .93;
-    // Render the band occupied by the model at native phone density.
-    const top = portrait ? Math.floor(h*.075) : 0;
-    const height = portrait ? Math.ceil(h*.68) : h;
-    const ratio = Math.min(devicePixelRatio,portrait?3:2,2700/Math.max(w,height));
-    if (canvas.width !== Math.round(w*ratio) || canvas.height !== Math.round(height*ratio)) {
-      renderer.setSize(Math.round(w*ratio),Math.round(height*ratio),false);
+    // Keep the buffer stable as the model moves and cap its cost on Retina and 4K screens.
+    const height = Math.ceil(h*(portrait ? .68 : .82));
+    const top = Math.round(cy*h-height/2);
+    const ratio = Math.min(devicePixelRatio,1.5,Math.sqrt(1550000/(w*height)),2100/Math.max(w,height));
+    const widthPx = Math.round(w*ratio), heightPx = Math.round(height*ratio);
+    if (canvas.width !== widthPx || canvas.height !== heightPx) {
+      renderer.setSize(widthPx,heightPx,false);
     }
-    const cssHeight=height+'px', cssTop=top+'px';
-    if(canvas.style.height!==cssHeight || canvas.style.top!==cssTop){
-      canvas.style.height=cssHeight;
-      canvas.style.top=cssTop;
-    }
+    canvas.style.height=height+'px';
+    canvas.style.transform='translateY('+top+'px)';
     const pose = rig.at(t);
     pose.applyTo(camera,w,height);
     camera.position.applyAxisAngle(vertical,x*.047);

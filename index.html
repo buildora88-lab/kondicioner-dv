@@ -7,16 +7,12 @@
   <meta name="description" content="Подбор, продажа, монтаж и обслуживание кондиционеров от Владивостока до Артёма. Бесплатный замер. Монтаж под ключ от 12 000 ₽.">
   <title>Кондиционер-ДВ · Продажа и установка кондиционеров</title>
   <link rel="stylesheet" href="assets/stage.css">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="assets/kdv-three.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20270101d">
   <script defer src="assets/stage.js"></script>
-  <script defer src="assets/camera.js"></script>
-  <script defer src="assets/room-map.js"></script>
-  <script defer src="unit.js"></script>
   <script defer src="story.js"></script>
-  <script defer src="specifications.js"></script>
-  <script defer src="catalog.js"></script>
-  <script defer src="interactions.js"></script>
+  <script defer src="specifications.js?v=20270101c"></script>
+  <script defer src="catalog.js?v=20270101c"></script>
+  <script defer src="interactions.js?v=20270101b"></script>
 </head>
 <body id="top">
 <main>
@@ -25,12 +21,22 @@
       <section class="ps-scene" id="intro" data-hold="2.05">
         <picture class="room" aria-hidden="true">
           <source media="(max-aspect-ratio: 93/100)" srcset="assets/portrait.webp">
-          <img src="assets/room.webp" alt="">
+          <img src="assets/room.webp" alt="" decoding="async">
         </picture>
         <div class="studio" aria-hidden="true"></div>
         <div class="shadow" aria-hidden="true"></div>
-        <canvas id="unit" aria-hidden="true"></canvas>
-        <img class="fallback" hidden src="assets/unit.webp" alt="">
+        <canvas id="unit" aria-hidden="true" hidden></canvas>
+        <div class="unit-preview" aria-hidden="true"></div>
+        <template id="native-unit">
+          <picture>
+            <source media="(max-aspect-ratio: 93/100)" srcset="assets/hero-open.webp">
+            <img src="assets/unit.webp" alt="" decoding="async" fetchpriority="high">
+          </picture>
+          <picture class="unit-off">
+            <source media="(max-aspect-ratio: 93/100)" srcset="assets/hero-closed.webp">
+            <img src="assets/unit-closed.webp" alt="" decoding="async" fetchpriority="low">
+          </picture>
+        </template>
         <header>
           <a class="brand" href="#top" aria-label="Кондиционер-ДВ, в начало">
             <svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
@@ -76,9 +82,9 @@
               <div class="limits"><span>10 м²</span><output for="space" id="capacity"></output><span>100 м²</span></div>
             </div>
             <fieldset>
-              <legend>Нужен обогрев зимой?</legend>
-              <label><input type="radio" name="room-winter" value="yes"><span>Да</span></label>
-              <label><input type="radio" name="room-winter" value="no"><span>Нет</span></label>
+              <legend>Обогрев зимой</legend>
+              <label><input type="radio" name="room-winter" value="-5"><span>До −5 °C</span></label>
+              <label><input type="radio" name="room-winter" value="-15"><span>До −15 °C</span></label>
             </fieldset>
             <div class="room-actions">
               <a class="button" href="#models" id="see-models" aria-live="polite">Показать модели</a>
@@ -92,12 +98,14 @@
         </div>
       </section>
     </div>
-    <div id="selection" aria-hidden="true"></div>
+    <div id="selection" class="selection-marker" aria-hidden="true"></div>
   </div>
-  <div class="static-room"><img src="assets/unit.webp" alt=""></div>
+  <section class="static-room" aria-label="Подбор кондиционера">
+    <img class="installed-unit" alt="" decoding="async">
+  </section>
   <section id="services" class="content" tabindex="-1">
     <div class="service-stage">
-      <img class="equipment" src="assets/service.webp" alt="" width="1860" height="846">
+      <img class="equipment" src="assets/service.webp" alt="" width="1860" height="846" loading="lazy" decoding="async">
       <div class="service-copy">
         <h2>Услуги</h2>
         <div class="service-controls" role="group" aria-label="Выберите услугу">
@@ -128,10 +136,10 @@
           <h2>Каталог</h2>
           <a class="phone" href="tel:+79246814888">+7 924 681-48-88</a>
         </div>
-        <p class="catalog-note">Модели, цены и изображения приведены для примера. Площадь указана ориентировочно.</p>
+        <p class="catalog-note">Цены на 31.12.2026. Изображения для примера. В фильтре выберите площадь комнаты. В карточке указана номинальная площадь модели.</p>
         <div class="filters">
           <label>Площадь
-            <select name="area"><option value="">Любая</option><option value="20">До 20 м²</option><option value="25">21–25 м²</option><option value="35">26–35 м²</option></select>
+            <select name="area"><option value="">Любая</option><option value="20">До 20 м²</option><option value="40">21–40 м²</option><option value="50">41–50 м²</option></select>
           </label>
       <label>Цена
         <select name="budget"><option value="">Любая</option><option value="30000">До 30 000 ₽</option><option value="40000">До 40 000 ₽</option><option value="50000">До 50 000 ₽</option><option value="60000">До 60 000 ₽</option></select>
@@ -140,10 +148,10 @@
         <select name="brand"><option value="">Все бренды</option></select>
       </label>
       <label>Тип
-        <select name="type"><option value="">Любой</option><option>Инверторный</option><option>Обычный</option></select>
+        <select name="type"><option value="">Любой</option><option>Инверторный</option><option>On/Off</option></select>
       </label>
           <label>Обогрев зимой
-            <select id="heat" name="winter" aria-label="Нужен обогрев зимой?"><option value="" selected disabled>Выберите</option><option value="yes">Да</option><option value="no">Нет</option></select>
+            <select id="heat" name="winter"><option value="">Любой</option><option value="-5">До −5 °C</option><option value="-15">До −15 °C</option></select>
           </label>
         </div>
         <p id="heating-note" hidden>Отапливать комнату кондиционером может быть дешевле, чем электроконвектором. Экономия зависит от модели и погоды.</p>
@@ -153,20 +161,21 @@
       <p role="status" id="count"></p>
       <button type="reset" form="filters" class="clear">Сбросить</button>
       <label>Сортировка
-        <select id="sort"><option value="default">По умолчанию</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
+        <select id="sort"><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
       </label>
     </div>
     <div id="products"></div>
     <template id="card">
       <article class="product">
-        <div class="showcase"><img width="900" height="370" alt="" loading="lazy"></div>
+        <div class="showcase"><img width="900" height="370" alt="" loading="lazy" decoding="async"></div>
         <h3></h3>
+        <p class="model"></p>
         <p class="spec"></p>
         <div class="details-row">
           <p class="winter"></p>
           <button type="button" class="specs-toggle" aria-haspopup="dialog" aria-controls="specifications">Характеристики</button>
         </div>
-        <div class="buy"><strong></strong><button class="action">Уточнить цену</button></div>
+        <div class="buy"><strong></strong><button class="action">Рассчитать с монтажом</button></div>
       </article>
     </template>
     <div id="empty" hidden>
@@ -182,7 +191,10 @@
     </div>
     <div class="gallery">
       <button class="work-photo" type="button" aria-haspopup="dialog" aria-controls="lightbox" aria-label="Открыть фото «Высотный монтаж»">
-        <img src="assets/work-6.webp" loading="lazy" width="560" height="672" alt="Монтажник на высоте у остеклённого фасада, на фоне города">
+        <picture>
+          <source media="(min-width: 701px)" srcset="assets/work-6.webp">
+          <img src="assets/work-6-view.webp" loading="lazy" decoding="async" width="560" height="672" alt="Монтажник на высоте у остеклённого фасада, на фоне города">
+        </picture>
       </button>
       <p class="work-caption" aria-live="polite">Высотный монтаж</p>
       <div class="work-previews" role="group" aria-label="Выбор фотографии"></div>
@@ -190,7 +202,7 @@
   </section>
   <footer id="contacts" class="content" tabindex="-1">
     <img src="assets/bay.webp" width="1983" height="793" alt="" loading="lazy">
-    <h2>На связи</h2>
+    <h2>Свяжитесь с нами</h2>
     <p>Поможем выбрать модель и рассчитаем стоимость установки.</p>
     <a class="phone" href="tel:+79246814888">+7 924 681-48-88</a>
     <div class="links">
@@ -199,7 +211,18 @@
       <a class="outline" href="https://wa.me/79246814888">WhatsApp</a>
       <a class="outline" href="https://t.me/osipov888">Telegram</a>
     </div>
-    <div class="address"><span>ул. Майора Филипова, 11</span><a href="#top">В начало</a></div>
+    <div class="address">
+      <details class="business-details">
+        <summary aria-label="Реквизиты и адрес" title="Реквизиты и адрес"></summary>
+        <div class="business-details-content">
+          <strong>ИП Подсветов Максим Алексеевич</strong>
+          <span>ИНН 280705654425</span>
+          <span>ОГРНИП 326253600030562</span>
+          <span>ул. Майора Филипова, 11</span>
+        </div>
+      </details>
+      <a href="#top">В начало</a>
+    </div>
   </footer>
 </main>
 <dialog id="specifications" aria-labelledby="spec-title">
@@ -207,7 +230,6 @@
   <h3 id="spec-title"></h3>
   <p class="reference"></p>
   <dl></dl>
-  <a class="source" target="_blank" rel="noopener noreferrer">Источник характеристик</a>
 </dialog>
 <dialog id="contact" aria-labelledby="subject">
   <button class="close" aria-label="Закрыть">×</button>
@@ -221,7 +243,7 @@
 </dialog>
 <dialog id="lightbox" aria-label="Фотографии работ">
   <button class="close" aria-label="Закрыть">×</button>
-  <img width="560" height="672" alt="">
+  <img width="560" height="672" alt="" decoding="async">
   <div><button id="prev">Назад</button><span aria-live="polite"></span><button id="next">Далее</button></div>
 </dialog>
 </body>
