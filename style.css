@@ -406,10 +406,15 @@ dialog .outline{font-size:15px;padding-inline:14px}
   .filters{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:26px}
   .results{gap:6px;margin-block:18px}
   .results p{font-size:12px}
-  #products{grid-template-columns:1fr}
+  #products{grid-template-columns:1fr;grid-auto-rows:1fr}
+  .product .details-row{flex-wrap:nowrap}
+  .product .specs-toggle{flex:none}
+  .product .buy{display:grid;grid-template-columns:minmax(0,1fr) min(51vw,212px);gap:8px}
+  .product .buy strong{font-size:clamp(14px,4.2vw,18px);white-space:nowrap}
+  .product .buy .action{width:100%;font-size:clamp(11px,3vw,12px);padding-inline:6px}
   .product{padding:22px;border-radius:22px}
   .showcase{width:90%;margin:auto auto 1em}
-  .buy .action{width:auto;font-size:12px;padding-inline:16px}
+
   #catalog #more{width:calc(100% - 2 * var(--gutter));margin:24px auto 0;padding:0 16px;min-height:52px}
   #works .heading{display:block}
   #contacts{padding-top:60vw}
@@ -426,7 +431,8 @@ dialog .outline{font-size:15px;padding-inline:14px}
   .service-controls button{padding:10px 11px}
   .heading .phone{font-size:15px}
   .product{padding:18px}
-  .buy .action{padding-inline:11px}
+  .product .buy{grid-template-columns:minmax(0,1fr) 50vw}
+  .product .buy .action{padding-inline:3px}
   .links .outline{font-size:12px;padding-inline:10px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -721,6 +727,8 @@ dialog[open]{animation:pop .22s var(--ease)}
   transform:translate(-50%,-50%) rotate(var(--hero-angle));
 }
 .native-story .switch-unit{width:calc(var(--hero-width)*.94);aspect-ratio:2.6}
+.native-story .unit-preview #unit{position:absolute;top:50%;left:-10%;width:120%;pointer-events:none}
+.native-story .unit-preview.has-model>picture{visibility:hidden}
 .native-story .unit-off{opacity:0;transition:opacity .24s ease}
 .native-story .off .unit-off{opacity:1}
 .native-story + .static-room{

@@ -49,18 +49,22 @@ function loadScript(src) {
   });
 }
 
+function loadModelScripts() {
+  return Promise.all([
+    loadScript('assets/kdv-three.min.js'),
+    loadScript('assets/camera.js'),
+    loadScript('assets/room-map.js'),
+    loadScript('unit.js')
+  ]);
+}
+
 function observeDesktopModel() {
   let visible=false, requested=false;
   async function prepare() {
     if (!visible || frame.still || requested) return;
     requested=true;
     try {
-      await Promise.all([
-        loadScript('assets/kdv-three.min.js'),
-        loadScript('assets/camera.js'),
-        loadScript('assets/room-map.js'),
-        loadScript('unit.js')
-      ]);
+      await loadModelScripts();
       drawUnit=createUnit(canvas,paintModel);
       canvas.addEventListener('webglcontextlost',()=>{
         drawUnit=null;
@@ -161,6 +165,9 @@ function setPower(on){
   unitToggle.setAttribute('aria-pressed',String(on));
   if(nativeStory) {
     preview.classList.toggle('off',!on);
+    powerStart=performance.now();
+    startTravel=travel;
+    requestTouchFrame?.();
     return;
   }
   powerStart=performance.now();
@@ -292,11 +299,96 @@ function renderScene(data) {
   show(header,1-between(t,.09,.33));
   show(controls,1-between(t,.03,.23));
 }
+let requestTouchFrame;
+
+function observeTouchModel() {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible=false, requested=false, width=0, run=0;
+  preview.append(canvas);
+  // CSS moves the whole preview during scrolling. WebGL only turns the camera inside it.
+  function measure() {
+    width=preview.offsetWidth*1.2;
+    run=getComputedStyle(storyRoot).getPropertyValue('--camera-run') ? intro.offsetHeight*1.8 : 0;
+    wake();
+  }
+  function wake() {
+    if (drawUnit && width && visible && !document.hidden && !reduced.matches && !animation)
+      animation=requestAnimationFrame(render);
+  }
+  requestTouchFrame=wake;
+  function render(now) {
+    animation=0;
+    if (!visible || !drawUnit || reduced.matches || document.hidden) return;
+    const phase=run ? Math.max(0,scrollY/run) : 0;
+    const t=Math.min(1,phase/.82);
+    const follow=1-Math.exp(-Math.min(60,now-lastTime)/100);
+    lastTime=now;
+    x=mix(x,targetX,follow);
+    y=mix(y,targetY,follow);
+    const amount=1-between(t,0,.48);
+    const elapsed=Math.max(0,now-powerStart);
+    travel=mix(startTravel,Number(powered),Math.min(1,elapsed/(powered?1060:715)));
+    const light=between(now,appearanceStart,appearanceStart+1400);
+    const tilt=x+.8*(1-light);
+    drawUnit({w:width,h:width*1.1,t,cx:mix(.53,.5,t),cy:0,span:width/1.2,
+      room:between(phase,.30,.82),light,x:tilt*amount,y:y*amount,
+      led:between(travel,0,.38),open:between(travel,.15,1)});
+    canvas.hidden=false;
+    preview.classList.add('has-model');
+    if (light<1 || travel!==Number(powered) || Math.abs(x-targetX)+Math.abs(y-targetY)>.003) wake();
+  }
+  function fallback() {
+    canvas.hidden=true;
+    preview.classList.remove('has-model');
+  }
+  async function prepare() {
+    if (reduced.matches) return fallback();
+    if (!visible || requested) return wake();
+    requested=true;
+    try {
+      await loadModelScripts();
+      drawUnit=createUnit(canvas,wake);
+      canvas.addEventListener('webglcontextlost',()=>{
+        drawUnit=null;
+        fallback();
+      },{once:true});
+      measure();
+    } catch {
+      fallback();
+    }
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    prepare();
+  });
+  observer.observe(intro);
+  new ResizeObserver(measure).observe(intro);
+  reduced.addEventListener('change',prepare);
+  window.addEventListener('scroll',wake,{passive:true});
+  document.addEventListener('visibilitychange',wake);
+  function aim(event) {
+    if (!event.isPrimary || !drawUnit) return;
+    const rect=unitToggle.getBoundingClientRect();
+    targetX=Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1));
+    targetY=Math.max(-1,Math.min(1,2*(event.clientY-rect.top)/rect.height-1));
+    wake();
+  }
+  unitToggle.addEventListener('pointerdown',aim);
+  unitToggle.addEventListener('pointermove',aim);
+  for (const type of ['pointerup','pointercancel','pointerleave']) {
+    unitToggle.addEventListener(type,()=>{
+      targetX=targetY=0;
+      wake();
+    });
+  }
+}
+
 const appearanceStart = performance.now();
 powerStart=appearanceStart+390;
 let story;
 if (nativeStory) {
   story=mountNativeStory();
+  observeTouchModel();
 } else {
   makeDesktopPreview();
   story=ParallaxStudio.mount(storyRoot,{lag:20,pointer:false,render:renderScene});
