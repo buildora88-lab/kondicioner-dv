@@ -1,5 +1,55 @@
+// Catalog row IDs mapped to images of their indoor units.
+const catalogPhotos = {
+  1: 'energolux-lausanne-pro',
+  2: 'energolux-lausanne',
+  3: 'energolux-lausanne-pro',
+  4: 'energolux-glarus-dc',
+  5: 'energolux-glarus-dc',
+  6: 'roland-favorite-07',
+  7: 'roland-favorite',
+  8: 'roland-favorite',
+  9: 'roland-favorite-inverter',
+  10: 'roland-favorite-inverter',
+  11: 'roland-favorite-inverter',
+  12: 'kalashnikov-forpost',
+  13: 'kalashnikov-forpost',
+  14: 'kalashnikov-forpost',
+  15: 'kalashnikov-forpost-inverter',
+  16: 'kalashnikov-forpost-inverter',
+  17: 'kalashnikov-gals',
+  18: 'lessar-cool-r32',
+  19: 'lessar-cool-r32',
+  20: 'lessar-cool-12',
+  21: 'lessar-amigo-07',
+  22: 'lessar-amigo-09',
+  23: 'lessar-amigo-12',
+  24: 'tosot-natal',
+  25: 'tosot-natal',
+  26: 'tosot-natal',
+  27: 'tosot-natal-inverter',
+  28: 'tosot-natal-inverter',
+  29: 'tosot-natal-inverter',
+  30: 'quattroclima-vento-07wd',
+  31: 'quattroclima-vento-09wa',
+  32: 'quattroclima-vento-12wd',
+  33: 'quattroclima-monsone',
+  34: 'quattroclima-monsone',
+  35: 'ferrum-force',
+  36: 'ferrum-force',
+  37: 'ferrum-force-pro',
+  38: 'ferrum-force-pro-dc',
+  39: 'ferrum-force-dc',
+  40: 'ferrum-force-dc',
+  41: 'axioma-f',
+  42: 'axioma-f',
+  43: 'axioma-f',
+  44: 'axioma-f-inverter',
+  45: 'axioma-f-inverter',
+  46: 'axioma-f-inverter'
+};
+
 const brands = [...new Set(catalogRows.map(item => item.brand))];
-const catalogItems = catalogRows.map((item,index) => {
+const catalogItems = catalogRows.map(item => {
   const inverter = item.compressor === 'Инверторный';
   // В таблице обогрев указан после косой черты, вслед за охлаждением.
   const heatingRange = item.temperatures?.split('/')[1]?.trim();
@@ -8,8 +58,7 @@ const catalogItems = catalogRows.map((item,index) => {
     ...item,
     type: inverter ? 'Инверторный' : 'On/Off',
     minHeating: minimum ? Number(minimum[1].replace('−','-').replace(',','.')) : (inverter ? -15 : -5),
-    estimatedHeating: !minimum,
-    image: 1 + index % 6
+    estimatedHeating: !minimum
   };
 });
 
@@ -96,7 +145,10 @@ function appendProducts() {
     const entry = card.content.firstElementChild.cloneNode(true);
     entry.toggleAttribute('data-warm',item.minHeating<=-15);
     const name = item.brand+' '+item.model;
-    entry.querySelector('img').src = 'assets/series-'+item.image+'.webp';
+    const photo = catalogPhotos[item.id];
+    const image = entry.querySelector('.showcase img');
+    if (photo) image.src = 'assets/catalog/'+photo+'.webp';
+    else image.remove();
     entry.querySelector('h3').textContent = item.brand;
     entry.querySelector('.model').textContent = item.model;
     entry.querySelector('.spec').textContent = item.type+' · '+item.area+' м²';
